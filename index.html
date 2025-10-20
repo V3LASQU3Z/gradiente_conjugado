@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Método del Gradiente Conjugado</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.95;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .input-section h2 {
+            color: #667eea;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .matrix-input {
+            display: grid;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .matrix-row {
+            display: grid;
+            gap: 10px;
+        }
+
+        .matrix-input input {
+            padding: 10px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+
+        .vector-input {
+            display: grid;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .results-section h2 {
+            color: #667eea;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .iteration {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+
+        .iteration h3 {
+            color: #333;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        .iteration-data {
+            display: grid;
+            gap: 12px;
+        }
+
+        .data-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .data-label {
+            font-weight: 600;
+            color: #667eea;
+            min-width: 80px;
+        }
+
+        .data-value {
+            font-family: 'Courier New', monospace;
+            color: #333;
+            background: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .final-solution {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 25px;
+        }
+
+        .final-solution h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+        }
+
+        .solution-vector {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        #plot {
+            width: 100%;
+            height: 600px;
+            margin-top: 25px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .grid-2col {
+            display: grid;
+            gap: 20px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f5c6cb;
+            margin-top: 15px;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #bee5eb;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        @media (min-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .content {
+                padding: 40px;
+            }
+
+            .grid-2col {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .matrix-row {
+                grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .btn {
+                width: auto;
+                min-width: 200px;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Método del Gradiente Conjugado</h1>
+            <p>Resuelve sistemas de ecuaciones lineales Ax = b de forma iterativa</p>
+        </div>
+
+        <div class="content">
+            <!-- Input Section -->
+            <div class="input-section">
+                <h2>Configuración del Sistema</h2>
+                
+                <div class="info-box">
+                    <strong>Nota:</strong> La matriz A debe ser simétrica y definida positiva para que el método converja correctamente.
+                </div>
+
+                <div class="form-group">
+                    <label for="matrixSize">Tamaño de la matriz (n × n):</label>
+                    <select id="matrixSize">
+                        <option value="2">2 × 2</option>
+                        <option value="3">3 × 3</option>
+                        <option value="4" selected>4 × 4</option>
+                        <option value="5">5 × 5</option>
+                        <option value="6">6 × 6</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-secondary" onclick="loadExampleData()">Cargar Ejemplo del Ejercicio</button>
+
+                <div class="grid-2col">
+                    <div class="form-group">
+                        <label>Matriz A:</label>
+                        <div id="matrixAInput" class="matrix-input"></div>
+                    </div>
+
+                    <div>
+                        <div class="form-group">
+                            <label>Vector b:</label>
+                            <div id="vectorBInput" class="vector-input"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Vector inicial x₀:</label>
+                            <div id="vectorX0Input" class="vector-input"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tolerance">Tolerancia (ε):</label>
+                    <input type="number" id="tolerance" value="0.0001" step="0.0001" min="0.00001">
+                </div>
+
+                <div class="form-group">
+                    <label for="maxIterations">Máximo de iteraciones:</label>
+                    <input type="number" id="maxIterations" value="100" min="1">
+                </div>
+
+                <button class="btn" onclick="solveSystem()">Resolver Sistema</button>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-section hidden">
+                <h2>Proceso de Solución</h2>
+                <div id="iterations"></div>
+                <div id="finalSolution"></div>
+                <div id="plot"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize matrix inputs
+        function initializeInputs() {
+            const size = parseInt(document.getElementById('matrixSize').value);
+            
+            // Matrix A
+            const matrixAInput = document.getElementById('matrixAInput');
+            matrixAInput.innerHTML = '';
+            for (let i = 0; i < size; i++) {
+                const row = document.createElement('div');
+                row.className = 'matrix-row';
+                row.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+                for (let j = 0; j < size; j++) {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.step = '0.1';
+                    input.id = `a_${i}_${j}`;
+                    input.value = i === j ? '1' : '0';
+                    row.appendChild(input);
+                }
+                matrixAInput.appendChild(row);
+            }
+
+            // Vector b
+            const vectorBInput = document.getElementById('vectorBInput');
+            vectorBInput.innerHTML = '';
+            for (let i = 0; i < size; i++) {
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.step = '0.1';
+                input.id = `b_${i}`;
+                input.value = '0';
+                vectorBInput.appendChild(input);
+            }
+
+            // Vector x0
+            const vectorX0Input = document.getElementById('vectorX0Input');
+            vectorX0Input.innerHTML = '';
+            for (let i = 0; i < size; i++) {
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.step = '0.1';
+                input.id = `x0_${i}`;
+                input.value = '0';
+                vectorX0Input.appendChild(input);
+            }
+        }
+
+        // Load example data from the exercise
+        function loadExampleData() {
+            document.getElementById('matrixSize').value = '4';
+            initializeInputs();
+
+            // Matrix A
+            const A = [[4,1,0,0], [1,3,1,0], [0,1,2,1], [0,0,1,2]];
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    document.getElementById(`a_${i}_${j}`).value = A[i][j];
+                }
+            }
+
+            // Vector b
+            const b = [1, 2, 0, 1];
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`b_${i}`).value = b[i];
+            }
+
+            // Vector x0 (all zeros)
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`x0_${i}`).value = 0;
+            }
+        }
+
+        // Read input data
+        function readInputData() {
+            const size = parseInt(document.getElementById('matrixSize').value);
+            
+            // Read matrix A
+            const A = [];
+            for (let i = 0; i < size; i++) {
+                A[i] = [];
+                for (let j = 0; j < size; j++) {
+                    A[i][j] = parseFloat(document.getElementById(`a_${i}_${j}`).value);
+                }
+            }
+
+            // Read vector b
+            const b = [];
+            for (let i = 0; i < size; i++) {
+                b[i] = parseFloat(document.getElementById(`b_${i}`).value);
+            }
+
+            // Read vector x0
+            const x0 = [];
+            for (let i = 0; i < size; i++) {
+                x0[i] = parseFloat(document.getElementById(`x0_${i}`).value);
+            }
+
+            const tolerance = parseFloat(document.getElementById('tolerance').value);
+            const maxIterations = parseInt(document.getElementById('maxIterations').value);
+
+            return { A, b, x0, tolerance, maxIterations };
+        }
+
+        // Matrix-vector multiplication
+        function matrixVectorMultiply(A, x) {
+            const result = new Array(A.length).fill(0);
+            for (let i = 0; i < A.length; i++) {
+                for (let j = 0; j < x.length; j++) {
+                    result[i] += A[i][j] * x[j];
+                }
+            }
+            return result;
+        }
+
+        // Dot product
+        function dotProduct(a, b) {
+            return a.reduce((sum, val, i) => sum + val * b[i], 0);
+        }
+
+        // Vector subtraction
+        function vectorSubtract(a, b) {
+            return a.map((val, i) => val - b[i]);
+        }
+
+        // Vector addition
+        function vectorAdd(a, b) {
+            return a.map((val, i) => val + b[i]);
+        }
+
+        // Scalar-vector multiplication
+        function scalarVectorMultiply(scalar, vector) {
+            return vector.map(val => scalar * val);
+        }
+
+        // Vector norm
+        function vectorNorm(v) {
+            return Math.sqrt(dotProduct(v, v));
+        }
+
+        // Conjugate Gradient Method
+        function conjugateGradient(A, b, x0, tolerance, maxIterations) {
+            let x = [...x0];
+            let r = vectorSubtract(b, matrixVectorMultiply(A, x));
+            let p = [...r];
+            let iterations = [];
+
+            for (let k = 0; k < maxIterations; k++) {
+                const Ap = matrixVectorMultiply(A, p);
+                const rDotR = dotProduct(r, r);
+                const alpha = rDotR / dotProduct(p, Ap);
+                
+                x = vectorAdd(x, scalarVectorMultiply(alpha, p));
+                const rNew = vectorSubtract(r, scalarVectorMultiply(alpha, Ap));
+                
+                const residualNorm = vectorNorm(rNew);
+                
+                iterations.push({
+                    iteration: k,
+                    alpha: alpha,
+                    beta: k > 0 ? dotProduct(rNew, rNew) / rDotR : 0,
+                    x: [...x],
+                    r: [...rNew],
+                    p: [...p],
+                    residualNorm: residualNorm
+                });
+
+                if (residualNorm < tolerance) {
+                    break;
+                }
+
+                const beta = dotProduct(rNew, rNew) / rDotR;
+                p = vectorAdd(rNew, scalarVectorMultiply(beta, p));
+                r = rNew;
+            }
+
+            return { solution: x, iterations: iterations };
+        }
+
+        // Format vector for display
+        function formatVector(v) {
+            return '[' + v.map(val => val.toFixed(6)).join(', ') + ']';
+        }
+
+        // Display iterations
+        function displayIterations(iterations) {
+            const iterationsDiv = document.getElementById('iterations');
+            iterationsDiv.innerHTML = '';
+
+            iterations.forEach((iter, index) => {
+                const iterDiv = document.createElement('div');
+                iterDiv.className = 'iteration';
+                iterDiv.innerHTML = `
+                    <h3>Iteración ${iter.iteration}</h3>
+                    <div class="iteration-data">
+                        <div class="data-row">
+                            <span class="data-label">α (alpha):</span>
+                            <span class="data-value">${iter.alpha.toFixed(8)}</span>
+                        </div>
+                        ${iter.iteration > 0 ? `
+                        <div class="data-row">
+                            <span class="data-label">β (beta):</span>
+                            <span class="data-value">${iter.beta.toFixed(8)}</span>
+                        </div>
+                        ` : ''}
+                        <div class="data-row">
+                            <span class="data-label">x:</span>
+                            <span class="data-value">${formatVector(iter.x)}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">r (residuo):</span>
+                            <span class="data-value">${formatVector(iter.r)}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">||r||:</span>
+                            <span class="data-value">${iter.residualNorm.toFixed(8)}</span>
+                        </div>
+                    </div>
+                `;
+                iterationsDiv.appendChild(iterDiv);
+            });
+        }
+
+        // Display final solution
+        function displayFinalSolution(solution, iterations) {
+            const finalDiv = document.getElementById('finalSolution');
+            const lastIter = iterations[iterations.length - 1];
+            
+            finalDiv.innerHTML = `
+                <div class="final-solution">
+                    <h3>✓ Solución Final</h3>
+                    <p><strong>Número de iteraciones:</strong> ${iterations.length}</p>
+                    <p><strong>Residuo final:</strong> ${lastIter.residualNorm.toExponential(4)}</p>
+                    <div class="solution-vector">
+                        <strong>x =</strong> ${formatVector(solution)}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Create 3D plot
+        function create3DPlot(iterations) {
+            const xCoords = iterations.map(iter => iter.x[0]);
+            const yCoords = iterations.map(iter => iter.x[1]);
+            const zCoords = iterations.map(iter => iter.x.length > 2 ? iter.x[2] : 0);
+
+            const trace = {
+                x: xCoords,
+                y: yCoords,
+                z: zCoords,
+                mode: 'lines+markers',
+                type: 'scatter3d',
+                marker: {
+                    size: 6,
+                    color: Array.from({length: iterations.length}, (_, i) => i),
+                    colorscale: 'Viridis',
+                    showscale: true,
+                    colorbar: {
+                        title: 'Iteración'
+                    }
+                },
+                line: {
+                    color: '#667eea',
+                    width: 3
+                },
+                name: 'Trayectoria de convergencia'
+            };
+
+            const layout = {
+                title: 'Visualización 3D de la Convergencia',
+                scene: {
+                    xaxis: { title: 'x₁' },
+                    yaxis: { title: 'x₂' },
+                    zaxis: { title: 'x₃' }
+                },
+                margin: { l: 0, r: 0, b: 0, t: 40 }
+            };
+
+            Plotly.newPlot('plot', [trace], layout, {responsive: true});
+        }
+
+        // Solve system
+        function solveSystem() {
+            try {
+                const { A, b, x0, tolerance, maxIterations } = readInputData();
+                
+                // Validate inputs
+                if (A.some(row => row.some(val => isNaN(val))) || 
+                    b.some(val => isNaN(val)) || 
+                    x0.some(val => isNaN(val))) {
+                    throw new Error('Por favor, complete todos los campos con valores numéricos válidos.');
+                }
+
+                const result = conjugateGradient(A, b, x0, tolerance, maxIterations);
+                
+                document.getElementById('resultsSection').classList.remove('hidden');
+                displayIterations(result.iterations);
+                displayFinalSolution(result.solution, result.iterations);
+                create3DPlot(result.iterations);
+
+                // Scroll to results
+                document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                const resultsSection = document.getElementById('resultsSection');
+                resultsSection.classList.remove('hidden');
+                resultsSection.innerHTML = `
+                    <div class="error-message">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize on page load
+        document.getElementById('matrixSize').addEventListener('change', initializeInputs);
+        window.addEventListener('load', () => {
+            initializeInputs();
+            loadExampleData();
+        });
+    </script>
+</body>
+</html>
